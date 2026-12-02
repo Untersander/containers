@@ -18,12 +18,12 @@ jobs:
     steps:
       # The runner has no Docker, so Renovate runs from npm instead of renovatebot/github-action
       - name: Setup Node
-        uses: https://github.com/actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: https://github.com/actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.14.0
 
       - name: Run Renovate
-        run: npx --yes renovate@45.6.4
+        run: npx --yes renovate@45.11.2
         env:
           RENOVATE_PLATFORM: forgejo
           RENOVATE_ENDPOINT: https://git.k8s.garden/api/v1
