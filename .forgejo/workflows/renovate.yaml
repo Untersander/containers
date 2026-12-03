@@ -23,7 +23,7 @@ jobs:
           node-version: 26.14.0
 
       - name: Run Renovate
-        run: npx --yes renovate@45.11.2
+        run: npx --yes renovate@45.12.1
         env:
           RENOVATE_PLATFORM: forgejo
           RENOVATE_ENDPOINT: https://git.k8s.garden/api/v1
