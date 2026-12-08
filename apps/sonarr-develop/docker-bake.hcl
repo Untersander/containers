@@ -7,7 +7,7 @@ variable "APP" {
 
 variable "VERSION" {
   // renovate: datasource=custom.sonarr-develop depName=sonarr versioning=loose
-  default = "5.0.0.3041"
+  default = "5.0.0.3119"
 }
 
 // Semver tag of the pre-release
