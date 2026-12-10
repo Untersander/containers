@@ -47,18 +47,6 @@
       datasourceTemplate: '{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}',
       versioningTemplate: '{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}',
     },
-    {
-      customType: 'regex',
-      description: 'Renovate version in the Forgejo workflow (runs from npm)',
-      managerFilePatterns: [
-        '/^\\.forgejo/workflows/.+\\.ya?ml$/',
-      ],
-      matchStrings: [
-        'npx --yes renovate@(?<currentValue>\\S+)',
-      ],
-      depNameTemplate: 'renovate',
-      datasourceTemplate: 'npm',
-    },
   ],
   packageRules: [
     {
@@ -144,7 +132,7 @@
       automerge: true,
     },
     {
-      description: 'Renovate itself and actions in the Forgejo workflows',
+      description: 'Actions and tools in the Forgejo workflows',
       matchFileNames: [
         '.forgejo/workflows/**',
       ],

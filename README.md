@@ -66,7 +66,7 @@ docker buildx bake test                # the startup test, other apps need --all
 
 ## Renovate
 
-[`.forgejo/workflows/renovate.yaml`](./.forgejo/workflows/renovate.yaml) runs once a day, with the rules in [`.renovaterc.json5`](./.renovaterc.json5).
+Renovate runs once a day in the cluster with the renovate-operator from home-ops ([infra/renovate](https://git.k8s.garden/jan/home-ops/src/branch/main/infra/renovate)), as the Forgejo bot account `renovate`, with the rules in [`.renovaterc.json5`](./.renovaterc.json5).
 It merges all updates in that run without waiting for a build, majors included: the build on `main` is the test, because an app that fails is not pushed. App updates share one commit, as Renovate restarts only once per run and separate branches could not all merge.
 Package versions come from Repology (`alpine_3_24/<package>`). When the Alpine base moves to a new minor, update these names and `allowedVersions` together.
 Stable versions come from GitHub releases, where Renovate skips releases marked as pre-release. The Sonarr, Radarr and Prowlarr `-develop` apps follow the `develop` branch through the Servarr update services (`customDatasources`, same as home-operations). A new Sonarr major needs a bump of `version=` in `sonarr-develop`. The Bazarr and SABnzbd `-develop` apps take only the pre-releases from GitHub.
@@ -80,8 +80,6 @@ Stable versions come from GitHub releases, where Renovate skips releases marked 
    | --- | --- |
    | `REGISTRY_TOKEN` | Forgejo access token with `package` read/write |
    | `GHCR_TOKEN` | GitHub classic token with `write:packages` |
-   | `RENOVATE_TOKEN` | Forgejo access token with repository and issue read/write |
-   | `RENOVATE_GITHUB_COM_TOKEN` | GitHub token without scopes (presets, release notes, rate limits) |
 
 3. Mirror to GitHub: repository → Settings → Repository → Push mirrors, `https://github.com/Untersander/containers.git` with a GitHub token that can push to it.
 4. After the first push of a new app: on GitHub, set the ghcr.io package visibility to public (Package settings → Change visibility). Packages pushed with a token start out private. The `org.opencontainers.image.source` label links the package to the GitHub repository.
