@@ -20,10 +20,10 @@ jobs:
       - name: Setup Node
         uses: https://github.com/actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.0
 
       - name: Run Renovate
-        run: npx --yes renovate@45.24.3
+        run: npx --yes renovate@45.25.3
         env:
           RENOVATE_PLATFORM: forgejo
           RENOVATE_ENDPOINT: https://git.k8s.garden/api/v1
