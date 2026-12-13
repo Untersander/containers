@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM docker.io/library/python:3.14.11-alpine3.24@sha256:2d0309daffb6d14e73222257fdbe8f2d8ab0bd992921aebbecbec0ad23d4423b
+FROM docker.io/library/python:3.14.11-alpine3.24@sha256:b2b27d69687bdc7f560d17c3dd9b588d944aea91d665389bd8ca80d2dd11d6fa
 ARG VERSION
 
 ENV \
