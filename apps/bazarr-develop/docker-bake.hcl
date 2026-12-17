@@ -7,7 +7,7 @@ variable "APP" {
 
 variable "VERSION" {
   // renovate: datasource=github-releases depName=morpheus65535/bazarr
-  default = "v1.6.4-beta.1"
+  default = "v1.6.4-beta.2"
 }
 
 // Semver tag of the pre-release
