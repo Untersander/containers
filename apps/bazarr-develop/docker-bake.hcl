@@ -7,7 +7,7 @@ variable "APP" {
 
 variable "BASE_IMAGE" {
   // Renovate updates it (customManagers in .renovaterc.json5)
-  default = "docker.io/library/python:3.14.11-alpine3.24@sha256:648478d95d4e8bc6962522ad90027fbef3ffce2cfe17f964138dfab8f2c5b6c7"
+  default = "docker.io/library/python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193"
 }
 
 variable "VERSION" {
