@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom
 
-FROM docker.io/library/python:3.14.11-alpine3.24@sha256:648478d95d4e8bc6962522ad90027fbef3ffce2cfe17f964138dfab8f2c5b6c7
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+# The linuxserver wheel index of the base image's Alpine release, set in docker-bake.hcl
+ARG ALPINE_RELEASE
 ARG VERSION
 
 ENV \
@@ -13,7 +17,7 @@ ENV \
     PYTHONUNBUFFERED=1 \
     UV_NO_CACHE=true \
     UV_SYSTEM_PYTHON=true \
-    UV_EXTRA_INDEX_URL="https://wheel-index.linuxserver.io/alpine-3.24/"
+    UV_EXTRA_INDEX_URL="https://wheel-index.linuxserver.io/alpine-${ALPINE_RELEASE}/"
 
 ENV \
     BAZARR__PORT=6767 \

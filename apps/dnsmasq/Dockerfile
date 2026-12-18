@@ -1,10 +1,13 @@
 # syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom
 
-FROM docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
-ARG VERSION
-# The nftset build is the reason for this image (nftset= for allowlists), fail if the option is missing
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+# The package of the base image's Alpine release, its version becomes the image version (target "version"
+# in docker-bake.hcl). The nftset build is the reason for this image (nftset= for allowlists), fail if the
+# option is missing
 RUN \
-    apk add --no-cache dnsmasq-dnssec-nftset="${VERSION}" \
+    apk add --no-cache dnsmasq-dnssec-nftset \
     && dnsmasq --version | grep -q ' nftset' \
     && rm -rf /tmp/*
 ENTRYPOINT ["/usr/sbin/dnsmasq", "--keep-in-foreground"]

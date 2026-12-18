@@ -46,43 +46,49 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       apps: ${{ steps.apps.outputs.apps }}
+      stale: ${{ steps.apps.outputs.stale }}
     steps:
       - name: Checkout
         uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - name: Setup Buildx
         run: bash .forgejo/scripts/setup-buildx.sh
 
+      # Compares every app with its image on ghcr.io (.forgejo/scripts/app-status.sh), so a build that
+      # failed is tried again on the next push or schedule, whatever it was for
       - name: Get Apps
         id: apps
         env:
           INPUT_APP: ${{ inputs.app }}
-          BEFORE: ${{ github.event.before }}
         run: |
+          apps=()
+          stale=()
           if [[ -n "$INPUT_APP" ]]; then
-            apps="$INPUT_APP"
-          else
-            # The apps changed by this push: a new base image keeps the tag
-            apps=""
-            if git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-              apps=$(git diff --name-only "$BEFORE" HEAD -- apps | cut -d/ -f2)
+            if [[ ! -f "apps/${INPUT_APP}/docker-bake.hcl" ]]; then
+              echo "::error::No app ${INPUT_APP} in apps/"
+              exit 1
             fi
-            # And every version without an image: new apps and builds that failed
+            apps=("$INPUT_APP")
+          else
             for dir in apps/*/; do
-              ref=$(cd "$dir" && bash "${GITHUB_WORKSPACE}/.forgejo/scripts/app-tags.sh" | sed -n 1p)
-              if ! buildx imagetools inspect "${GHCR_REGISTRY}/${ref}" > /dev/null 2>&1; then
-                echo "${ref} has no image"
-                apps+=$'\n'"$(basename "$dir")"
+              app=$(basename "$dir")
+              status=$(cd "$dir" && bash "${GITHUB_WORKSPACE}/.forgejo/scripts/app-status.sh")
+              if [[ -n "$status" ]]; then
+                echo "${app}: ${status}"
+                apps+=("$app")
+                if [[ "$status" == stale ]]; then
+                  stale+=("$app")
+                fi
               fi
             done
-            apps=$(sort -u <<< "$apps")
           fi
-          # Deleted apps show up in the diff too
-          apps=$(for app in $apps; do if [[ -f "apps/${app}/docker-bake.hcl" ]]; then echo "$app"; fi; done | jq -Rnc '[inputs]')
-          echo "apps: ${apps}"
-          echo "apps=${apps}" >> "$GITHUB_OUTPUT"
+          apps=$(printf '%s\n' "${apps[@]}" | jq -Rnc '[inputs | select(. != "")]')
+          stale=$(printf '%s\n' "${stale[@]}" | jq -Rnc '[inputs | select(. != "")]')
+          echo "apps: ${apps}, without cache: ${stale}"
+          {
+            echo "apps=${apps}"
+            echo "stale=${stale}"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     if: ${{ needs.changed.outputs.apps != '[]' }}
@@ -95,7 +101,8 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.changed.outputs.apps) }}
     env:
-      NO_CACHE: ${{ inputs.no-cache || false }}
+      # Stale images are rebuilt without cache, or the apk layers would come from the cache
+      NO_CACHE: ${{ inputs.no-cache || contains(fromJSON(needs.changed.outputs.stale), matrix.app) }}
     steps:
       - name: Checkout
         uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,19 +166,13 @@ jobs:
           source=$(variable SOURCE)
           image=$(variable APP)
           platforms=$(buildx bake image-all --print --progress=quiet | jq -r '.target."image-all".platforms | join(",")')
-          refs=$(bash "${GITHUB_WORKSPACE}/.forgejo/scripts/app-tags.sh")
           {
             echo "version=${version}"
             echo "source=${source}"
             echo "image=${image}"
             echo "platforms=${platforms}"
-            echo "tags<<EOF"
-            for registry in "$FORGEJO_REGISTRY" "$GHCR_REGISTRY"; do
-              for ref in $refs; do echo "--set=image.tags=${registry}/${ref}"; done
-            done
-            echo "EOF"
           } >> "$GITHUB_OUTPUT"
-          echo "version ${version}, image ${image}, tags: $(echo $refs)"
+          echo "version ${version:-from the image}, image ${image}, platforms ${platforms}"
 
       # Builds the image, the push below reuses these layers
       - name: Test App
@@ -183,24 +184,57 @@ jobs:
             --set=image.platform="$PLATFORMS" \
             --set=image.no-cache="$NO_CACHE"
 
+      # Apps without VERSION (dnsmasq) take it from the image they just built: the bake target "version"
+      # writes it to a file, from the layers of the test build
+      - name: Get Tags
+        id: tags
+        working-directory: ${{ github.workspace }}/apps/${{ matrix.app }}
+        env:
+          APP_VERSION: ${{ steps.options.outputs.version }}
+          PLATFORMS: ${{ steps.options.outputs.platforms }}
+        run: |
+          version="$APP_VERSION"
+          if [[ -z "$version" ]]; then
+            buildx bake version --builder buildkitd \
+              --set=image.platform="$PLATFORMS" \
+              --set=version.output="type=local,dest=${RUNNER_TEMP}/version"
+            version=$(cat "${RUNNER_TEMP}/version/version")
+            if [[ -z "$version" ]]; then
+              echo "::error::The bake target version wrote no version"
+              exit 1
+            fi
+          fi
+          refs=$(APP_VERSION="$version" bash "${GITHUB_WORKSPACE}/.forgejo/scripts/app-tags.sh")
+          {
+            echo "version=${version}"
+            echo "tags<<EOF"
+            for registry in "$FORGEJO_REGISTRY" "$GHCR_REGISTRY"; do
+              for ref in $refs; do echo "--set=image.tags=${registry}/${ref}"; done
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "version ${version}, tags: $(echo $refs)"
+
       - name: Push App
         working-directory: ${{ github.workspace }}/apps/${{ matrix.app }}
         env:
-          VERSION: ${{ steps.options.outputs.version }}
+          APP_VERSION: ${{ steps.tags.outputs.version }}
           SOURCE: ${{ steps.options.outputs.source }}
           IMAGE: ${{ steps.options.outputs.image }}
           PLATFORMS: ${{ steps.options.outputs.platforms }}
-          TAGS: ${{ steps.options.outputs.tags }}
+          TAGS: ${{ steps.tags.outputs.tags }}
         run: |
           if [[ ! -f ~/.docker/config.json ]]; then
             echo "::error::No registry credentials in ~/.docker/config.json, did the login step run?"
             exit 1
           fi
           mapfile -t tags <<< "$TAGS"
+          # The inputs label is what .forgejo/scripts/app-status.sh compares
           buildx bake image --builder buildkitd \
+            --set=image.labels.garden.k8s.containers.inputs="$(git rev-parse HEAD:./)" \
             --set=image.platform="$PLATFORMS" \
             --set=image.labels.org.opencontainers.image.title="$IMAGE" \
-            --set=image.labels.org.opencontainers.image.version="$VERSION" \
+            --set=image.labels.org.opencontainers.image.version="$APP_VERSION" \
             --set=image.labels.org.opencontainers.image.revision="$GITHUB_SHA" \
             --set=image.labels.org.opencontainers.image.source="$GITHUB_REPOSITORY_URL" \
             --set=image.labels.org.opencontainers.image.documentation="$SOURCE" \

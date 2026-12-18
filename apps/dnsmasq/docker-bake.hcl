@@ -4,9 +4,9 @@ variable "APP" {
   default = "dnsmasq"
 }
 
-variable "VERSION" {
-  // renovate: datasource=repology depName=alpine_3_24/dnsmasq-dnssec-nftset versioning=apk
-  default = "2.92_p2-r0"
+variable "BASE_IMAGE" {
+  // Renovate updates it (customManagers in .renovaterc.json5)
+  default = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
 }
 
 variable "SOURCE" {
@@ -20,14 +20,14 @@ group "default" {
 target "image" {
   inherits = ["docker-metadata-action"]
   args = {
-    VERSION = "${VERSION}"
+    BASE_IMAGE = "${BASE_IMAGE}"
   }
 }
 
 target "image-local" {
   inherits = ["image"]
   output = ["type=docker"]
-  tags = ["${APP}:${VERSION}"]
+  tags = ["${APP}:local"]
 }
 
 target "image-all" {
@@ -47,4 +47,20 @@ FROM app
 RUN dnsmasq --test
 EOT
   output = ["type=cacheonly"]
+}
+
+// No VERSION: the image has the dnsmasq package of its Alpine release, the release workflow takes the
+// version for the tags from here (2.92_p2-r0)
+target "version" {
+  contexts = {
+    app = "target:image"
+  }
+  dockerfile-inline = <<EOT
+FROM app AS info
+RUN awk '/^P:/ { name = substr($0, 3) } /^V:/ && name == "dnsmasq-dnssec-nftset" { print substr($0, 3) }' \
+      /lib/apk/db/installed > /version
+FROM scratch
+COPY --from=info /version /
+EOT
+  output = ["type=local,dest=version"]
 }

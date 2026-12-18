@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom
 
-FROM docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 ARG TARGETARCH
 ARG VERSION
 

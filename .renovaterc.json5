@@ -47,6 +47,17 @@
       datasourceTemplate: '{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}',
       versioningTemplate: '{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}',
     },
+    {
+      customType: 'regex',
+      description: 'Base Images in Docker Bake (BASE_IMAGE, the Dockerfiles take it as a build argument)',
+      managerFilePatterns: [
+        '/(^|/)docker-bake\\.hcl$/',
+      ],
+      matchStrings: [
+        'variable "BASE_IMAGE" \\{[^}]*?default = "(?<depName>[^:"]+):(?<currentValue>[^@"]+)@(?<currentDigest>sha256:[a-f0-9]+)"',
+      ],
+      datasourceTemplate: 'docker',
+    },
   ],
   packageRules: [
     {
@@ -87,29 +98,14 @@
       allowedVersions: '/(alpha|beta|rc)/i',
     },
     {
-      description: 'Allowed Alpine Version for Base Images, a new Alpine also needs the alpine_3_xx repology names in docker-bake.hcl',
+      description: 'Python Base Images: the same minor as home-operations/containers, the Alpine release in the tag counts as a version so Renovate moves it too (docker versioning keeps the suffix)',
       matchDatasources: [
         'docker',
-      ],
-      matchFileNames: [
-        '**/Dockerfile',
-      ],
-      matchPackageNames: [
-        '/alpine/',
-      ],
-      allowedVersions: '/^3\\.24\\./',
-    },
-    {
-      description: 'Allowed Python Version for Base Images, the same minor as home-operations/containers',
-      matchDatasources: [
-        'docker',
-      ],
-      matchFileNames: [
-        '**/Dockerfile',
       ],
       matchPackageNames: [
         'docker.io/library/python',
       ],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-alpine3\\.(?<build>\\d+)$',
       allowedVersions: '/^3\\.14\\./',
     },
     {

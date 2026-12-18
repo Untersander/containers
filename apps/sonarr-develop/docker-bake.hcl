@@ -5,6 +5,11 @@ variable "APP" {
   default = "sonarr"
 }
 
+variable "BASE_IMAGE" {
+  // Renovate updates it (customManagers in .renovaterc.json5)
+  default = "docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+}
+
 variable "VERSION" {
   // renovate: datasource=custom.sonarr-develop depName=sonarr versioning=loose
   default = "5.0.0.3119"
@@ -26,6 +31,7 @@ group "default" {
 target "image" {
   inherits = ["docker-metadata-action"]
   args = {
+    BASE_IMAGE = "${BASE_IMAGE}"
     VERSION = "${VERSION}"
   }
 }
