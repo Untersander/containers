@@ -29,6 +29,9 @@ fi
 
 # The git tree hash of the app folder, the push step labels the image with the same command
 inputs=$(git rev-parse HEAD:./)
-if [[ "$(jq -r --arg label "$label" '.config.Labels[$label] // ""' <<< "$config")" != "$inputs" ]]; then
+# A variable of its own, so set -e stops on a jq error instead of it reading as "changed".
+# Not $label: a keyword in jq 1.6, the runner's version
+built_from=$(jq -r --arg key "$label" '.config.Labels[$key] // ""' <<< "$config")
+if [[ "$built_from" != "$inputs" ]]; then
   echo changed
 fi

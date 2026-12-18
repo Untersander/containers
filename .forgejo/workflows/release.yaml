@@ -185,7 +185,7 @@ jobs:
             --set=image.no-cache="$NO_CACHE"
 
       # Apps without VERSION (dnsmasq) take it from the image they just built: the bake target "version"
-      # writes it to a file, from the layers of the test build
+      # writes it to version/version, from the layers of the test build
       - name: Get Tags
         id: tags
         working-directory: ${{ github.workspace }}/apps/${{ matrix.app }}
@@ -195,10 +195,10 @@ jobs:
         run: |
           version="$APP_VERSION"
           if [[ -z "$version" ]]; then
-            buildx bake version --builder buildkitd \
-              --set=image.platform="$PLATFORMS" \
-              --set=version.output="type=local,dest=${RUNNER_TEMP}/version"
-            version=$(cat "${RUNNER_TEMP}/version/version")
+            # Into version/ in the app folder (the target's output): outside of it, bake would need an
+            # fs.write entitlement
+            buildx bake version --builder buildkitd --set=image.platform="$PLATFORMS"
+            version=$(cat version/version)
             if [[ -z "$version" ]]; then
               echo "::error::The bake target version wrote no version"
               exit 1
