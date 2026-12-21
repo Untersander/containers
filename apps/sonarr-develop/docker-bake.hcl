@@ -12,7 +12,7 @@ variable "BASE_IMAGE" {
 
 variable "VERSION" {
   // renovate: datasource=custom.sonarr-develop depName=sonarr versioning=loose
-  default = "5.0.0.3119"
+  default = "5.0.0.3190"
 }
 
 // Semver tag of the pre-release

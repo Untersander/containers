@@ -11,7 +11,7 @@ variable "BASE_IMAGE" {
 
 variable "VERSION" {
   // renovate: datasource=github-releases depName=Prowlarr/Prowlarr versioning=loose
-  default = "3.1.0.5799"
+  default = "3.2.1.5871"
 }
 
 variable "SOURCE" {
