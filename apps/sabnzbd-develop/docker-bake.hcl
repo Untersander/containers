@@ -12,7 +12,7 @@ variable "BASE_IMAGE" {
 
 variable "VERSION" {
   // renovate: datasource=github-releases depName=sabnzbd/sabnzbd versioning=loose
-  default = "5.2.0RC4"
+  default = "5.2.1RC1"
 }
 
 // Semver tag of the pre-release
