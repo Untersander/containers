@@ -11,10 +11,13 @@ if curl -s -m 2 -o /dev/null "http://localhost:${port}/"; then
   exit 1
 fi
 
-/entrypoint.sh > "$log" 2>&1 &
+# In its own process group (setsid), to stop the app with the processes it starts: Bazarr's
+# bazarr.py runs the server as a child, which survived a kill of the launcher alone
+setsid /entrypoint.sh > "$log" 2>&1 &
 app=$!
-# Build steps share buildkitd's PID namespace, the app would outlive this step or stay as a zombie
-trap 'kill -9 "$app" 2>/dev/null; wait "$app" 2>/dev/null' EXIT
+# Build steps share buildkitd's PID namespace, the app would outlive this step (still holding its
+# port for the next run) or stay as a zombie
+trap 'kill -9 -- "-$app" 2>/dev/null; wait "$app" 2>/dev/null' EXIT
 
 for _ in {1..60}; do
   if ! kill -0 "$app" 2>/dev/null; then
