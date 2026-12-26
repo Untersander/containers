@@ -12,7 +12,7 @@ variable "BASE_IMAGE" {
 
 variable "VERSION" {
   // renovate: datasource=github-releases depName=morpheus65535/bazarr
-  default = "v1.6.4-beta.10"
+  default = "v1.6.4-beta.11"
 }
 
 // Semver tag of the pre-release
