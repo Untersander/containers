@@ -12,7 +12,7 @@ variable "BASE_IMAGE" {
 
 variable "VERSION" {
   // renovate: datasource=custom.servarr-develop depName=radarr versioning=loose
-  default = "7.1.2.11103"
+  default = "7.2.0.11156"
 }
 
 // Semver tag of the pre-release
